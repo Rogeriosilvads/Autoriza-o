@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Autorização de Crediário</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --verde: #1DB5AF;
+  --verde-dark: #0a7a76;
+  --verde-light: #e8f8f7;
+  --cinza: #f4f5f7;
+  --borda: #e2e5ea;
+  --texto: #1a1d23;
+  --sub: #6b7280;
+  --danger: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #0d1117;
+  min-height: 100vh;
+  padding: 0;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* FUNDO ANIMADO */
+.bg-glow {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, #1DB5AF22 0%, transparent 70%),
+              radial-gradient(ellipse 60% 40% at 80% 80%, #0a7a7611 0%, transparent 60%);
+}
+
+/* PROGRESSO */
+.progress-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 3px; background: #ffffff10;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--verde), #25D366);
+  transition: width .4s ease;
+  border-radius: 0 2px 2px 0;
+}
+
+/* STEPS */
+.steps-header {
+  position: sticky; top: 3px; z-index: 99;
+  background: #0d1117ee;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid #ffffff0a;
+}
+.steps-header h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px; color: #fff; letter-spacing: .2px;
+  margin-bottom: 12px; text-align: center;
+}
+.steps-nav {
+  display: flex; gap: 6px; align-items: center; justify-content: center;
+}
+.step-dot {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .5px;
+  color: #ffffff40; transition: color .3s;
+}
+.step-dot.active { color: var(--verde); }
+.step-dot.done { color: #ffffff60; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  border: 1.5px solid currentColor;
+  background: transparent; transition: all .3s;
+  flex-shrink: 0;
+}
+.step-dot.active .step-num { background: var(--verde); border-color: var(--verde); color: #fff; }
+.step-dot.done .step-num { background: #ffffff20; border-color: #ffffff30; }
+.step-sep { width: 20px; height: 1px; background: #ffffff15; flex-shrink: 0; }
+
+/* CONTAINER DOS STEPS */
+.steps-container {
+  position: relative; z-index: 1;
+  padding: 24px 16px 100px;
+  max-width: 460px; margin: 0 auto;
+}
+
+.step-panel {
+  display: none;
+  animation: fadeUp .35s ease both;
+}
+.step-panel.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* CARD SECTION */
+.section-title {
+  font-size: 22px; font-weight: 700;
+  font-family: 'DM Serif Display', serif;
+  color: #fff; margin-bottom: 4px;
+}
+.section-sub {
+  font-size: 13px; color: var(--sub);
+  margin-bottom: 24px; line-height: 1.5;
+}
+
+.field-group { margin-bottom: 18px; }
+.field-label {
+  display: block; font-size: 11px; font-weight: 700;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: #ffffff60; margin-bottom: 8px;
+}
+.field-input {
+  width: 100%; padding: 14px 16px;
+  background: #ffffff0d;
+  border: 1.5px solid #ffffff12;
+  border-radius: 12px;
+  font-size: 15px; font-family: 'DM Sans', sans-serif;
+  color: #fff; outline: none;
+  transition: border .2s, background .2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field-input::placeholder { color: #ffffff25; }
+.field-input:focus {
+  border-color: var(--verde);
+  background: #1DB5AF0d;
+}
+.field-input.error { border-color: var(--danger); }
+
+/* FOTO */
+.foto-drop {
+  width: 100%; min-height: 140px;
+  background: #ffffff08;
+  border: 2px dashed #ffffff18;
+  border-radius: 16px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px; cursor: pointer;
+  transition: all .2s; padding: 20px;
+  position: relative; overflow: hidden;
+}
+.foto-drop:active { background: #1DB5AF10; border-color: var(--verde); }
+.foto-drop .foto-icon { font-size: 36px; }
+.foto-drop .foto-txt { font-size: 13px; color: #ffffff50; text-align: center; line-height: 1.4; }
+.foto-drop .foto-txt strong { color: var(--verde); }
+#fotoInput { display: none; }
+#fotoPreview {
+  width: 100%; max-height: 220px;
+  object-fit: cover; border-radius: 12px;
+  display: none; margin-top: 12px;
+  box-shadow: 0 4px 20px #0008;
+}
+.foto-ok {
+  display: none; align-items: center; gap: 8px;
+  color: var(--verde); font-size: 13px; font-weight: 600;
+  margin-top: 8px;
+}
+
+/* ASSINATURA */
+.canvas-label-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.btn-limpar-ass {
+  background: none; border: 1px solid #ffffff18;
+  border-radius: 8px; padding: 5px 12px;
+  font-size: 11px; color: #ffffff50; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all .2s;
+}
+.btn-limpar-ass:active { border-color: var(--danger); color: var(--danger); }
+.canvas-wrap {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 4px 24px #00000040;
+}
+.canvas-hint {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; transition: opacity .3s;
+}
+.canvas-hint span {
+  font-size: 13px; color: #bbb;
+  border: 1.5px dashed #ddd;
+  border-radius: 8px; padding: 8px 16px;
+}
+#sigCanvas {
+  display: block; width: 100%; height: 130px;
+  touch-action: none; cursor: crosshair;
+}
+
+/* RESUMO */
+.resumo-card {
+  background: #ffffff0a;
+  border: 1px solid #ffffff10;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.resumo-titulo {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: var(--verde); margin-bottom: 14px;
+}
+.resumo-linha {
+  display: flex; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff08;
+}
+.resumo-linha:last-child { border-bottom: none; padding-bottom: 0; }
+.resumo-chave {
+  font-size: 12px; color: #ffffff40;
+  min-width: 90px; padding-top: 1px;
+}
+.resumo-valor { font-size: 14px; color: #fff; font-weight: 500; flex: 1; }
+.resumo-foto {
+  width: 80px; height: 100px;
+  object-fit: cover; border-radius: 10px;
+  border: 2px solid #ffffff15;
+  display: none;
+}
+.resumo-ass {
+  max-height: 60px; border-radius: 8px;
+  background: #fff; padding: 4px 8px;
+  display: none;
+}
+.resumo-media-row {
+  display: flex; gap: 16px; align-items: flex-start;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid #ffffff08;
+}
+
+/* BOTÕES NAVEGAÇÃO */
+.nav-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  padding: 12px 16px 24px;
+  background: linear-gradient(to top, #0d1117 60%, transparent);
+  max-width: 460px; margin: 0 auto; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 10px;
+}
+.btn-back {
+  padding: 14px 20px;
+  background: #ffffff0d;
+  border: 1.5px solid #ffffff15;
+  border-radius: 14px;
+  font-size: 15px; font-weight: 600;
+  color: #fff; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  flex-shrink: 0;
+  display: none;
+}
+.btn-next {
+  flex: 1; padding: 16px;
+  background: linear-gradient(135deg, var(--verde), var(--verde-dark));
+  border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 700;
+  color: #fff; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  box-shadow: 0 4px 20px #1DB5AF33;
+  transition: opacity .2s, transform .1s;
+  letter-spacing: .2px;
+}
+.btn-next:active { opacity: .85; transform: scale(.98); }
+.btn-next.verde-whats {
+  background: linear-gradient(135deg, #25D366, #1aaa50);
+  box-shadow: 0 4px 20px #25D36633;
+}
+.btn-next:disabled {
+  opacity: .4; cursor: not-allowed;
+}
+
+/* LOADING OVERLAY */
+.loading-overlay {
+  display: none; position: fixed; inset: 0; z-index: 999;
+  background: #0d1117ee;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px;
+}
+.loading-overlay.show { display: flex; }
+.spinner {
+  width: 48px; height: 48px;
+  border: 3px solid #ffffff15;
+  border-top-color: var(--verde);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt { color: #fff; font-size: 14px; font-weight: 500; }
+
+/* SUCESSO */
+.sucesso-panel {
+  display: none; text-align: center; padding: 40px 20px;
+  position: relative; z-index: 1;
+  max-width: 460px; margin: 0 auto;
+  animation: fadeUp .5s ease both;
+}
+.sucesso-icon { font-size: 64px; margin-bottom: 20px; }
+.sucesso-titulo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 26px; color: #fff; margin-bottom: 10px;
+}
+.sucesso-sub { font-size: 14px; color: var(--sub); line-height: 1.6; margin-bottom: 32px; }
+.btn-whats-final {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 18px;
+  background: linear-gradient(135deg, #25D366, #1aaa50);
+  border: none; border-radius: 16px;
+  font-size: 17px; font-weight: 700;
+  color: #fff; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  box-shadow: 0 6px 24px #25D36640;
+  margin-bottom: 12px;
+  transition: opacity .2s;
+}
+.btn-whats-final:active { opacity: .85; }
+.btn-novo {
+  width: 100%; padding: 14px;
+  background: #ffffff0d;
+  border: 1.5px solid #ffffff15;
+  border-radius: 14px;
+  font-size: 14px; font-weight: 600;
+  color: #ffffff80; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* INSTRUCAO WHATS */
+.instrucao {
+  background: #25D36610;
+  border: 1px solid #25D36630;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 13px; color: #fff;
+  line-height: 1.6; margin-bottom: 16px;
+}
+.instrucao strong { color: #25D366; }
+
+/* DECLARAÇÃO LEGAL */
+.declaracao-box {
+  background: #ffffff07;
+  border: 1px solid #ffffff0d;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 12px; color: #ffffff50;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- HEADER COM STEPS -->
+<div class="steps-header">
+  <h1>📄 Autorização de Crediário</h1>
+  <div class="steps-nav">
+    <div class="step-dot active" id="dot1">
+      <div class="step-num">1</div>
+      <span>Titular</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-dot" id="dot2">
+      <div class="step-num">2</div>
+      <span>Autorizado</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-dot" id="dot3">
+      <div class="step-num">3</div>
+      <span>Foto & Assinatura</span>
+    </div>
+    <div class="step-sep"></div>
+    <div class="step-dot" id="dot4">
+      <div class="step-num">4</div>
+      <span>Enviar</span>
+    </div>
+  </div>
+</div>
+
+<!-- STEPS -->
+<div class="steps-container">
+
+  <!-- STEP 1 -->
+  <div class="step-panel active" id="step1">
+    <p class="section-title">Quem é o titular?</p>
+    <p class="section-sub">Dados de quem possui o crediário na loja</p>
+    <div class="field-group">
+      <label class="field-label">Nome completo</label>
+      <input class="field-input" type="text" id="titular" placeholder="Ex: Maria da Silva" autocomplete="name">
+    </div>
+    <div class="field-group">
+      <label class="field-label">CPF</label>
+      <input class="field-input" type="tel" id="cpfTitular" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Data da autorização</label>
+      <input class="field-input" type="date" id="data">
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-panel" id="step2">
+    <p class="section-title">Quem vai comprar?</p>
+    <p class="section-sub">Dados da pessoa autorizada a usar o crediário</p>
+    <div class="field-group">
+      <label class="field-label">Nome completo</label>
+      <input class="field-input" type="text" id="autorizado" placeholder="Ex: João da Silva" autocomplete="name">
+    </div>
+    <div class="field-group">
+      <label class="field-label">CPF</label>
+      <input class="field-input" type="tel" id="cpfAutorizado" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+    </div>
+    <div class="declaracao-box">
+      Ao continuar, o titular declara estar ciente de que todas as compras realizadas por essa pessoa são de sua total responsabilidade, comprometendo-se com o pagamento conforme as condições estabelecidas.
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step-panel" id="step3">
+    <p class="section-title">Foto & Assinatura</p>
+    <p class="section-sub">Tire uma selfie segurando seu documento e assine abaixo</p>
+
+    <div class="field-group">
+      <label class="field-label">📸 Selfie com documento</label>
+      <div class="foto-drop" id="fotoDrop" onclick="document.getElementById('fotoInput').click()">
+        <input type="file" id="fotoInput" accept="image/*" capture="user">
+        <div class="foto-icon">📷</div>
+        <div class="foto-txt">Toque para <strong>abrir a câmera</strong><br>Segure o RG ou CPF visível</div>
+      </div>
+      <img id="fotoPreview" alt="Prévia">
+      <div class="foto-ok" id="fotoOk">✅ Foto adicionada com sucesso</div>
+    </div>
+
+    <div class="field-group">
+      <div class="canvas-label-row">
+        <label class="field-label" style="margin:0">✍️ Assinatura</label>
+        <button class="btn-limpar-ass" onclick="limparAss()">🗑 Limpar</button>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-hint" id="canvasHint"><span>Assine aqui com o dedo</span></div>
+        <canvas id="sigCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 — RESUMO -->
+  <div class="step-panel" id="step4">
+    <p class="section-title">Tudo certo!</p>
+    <p class="section-sub">Confira os dados e gere o PDF para enviar à loja</p>
+
+    <div class="resumo-card">
+      <div class="resumo-titulo">Titular do crediário</div>
+      <div class="resumo-linha"><span class="resumo-chave">Nome</span><span class="resumo-valor" id="r-titular">—</span></div>
+      <div class="resumo-linha"><span class="resumo-chave">CPF</span><span class="resumo-valor" id="r-cpf1">—</span></div>
+      <div class="resumo-linha"><span class="resumo-chave">Data</span><span class="resumo-valor" id="r-data">—</span></div>
+    </div>
+
+    <div class="resumo-card">
+      <div class="resumo-titulo">Autorizado(a)</div>
+      <div class="resumo-linha"><span class="resumo-chave">Nome</span><span class="resumo-valor" id="r-autorizado">—</span></div>
+      <div class="resumo-linha"><span class="resumo-chave">CPF</span><span class="resumo-valor" id="r-cpf2">—</span></div>
+      <div class="resumo-media-row">
+        <img id="r-foto" class="resumo-foto" alt="Selfie">
+        <img id="r-ass" class="resumo-ass" alt="Assinatura">
+      </div>
+    </div>
+
+    <div class="instrucao">
+      <strong>Como funciona:</strong><br>
+      1. Clique em <strong>"Gerar PDF"</strong><br>
+      2. O PDF é enviado <strong>automaticamente</strong> para a loja via WhatsApp<br>
+      3. O cliente não precisa baixar nada ✅
+    </div>
+  </div>
+
+</div>
+
+<!-- SUCESSO -->
+<div class="sucesso-panel" id="sucessoPanel">
+  <div class="sucesso-icon">✅</div>
+  <div class="sucesso-titulo">Pronto!</div>
+  <div class="sucesso-sub" id="sucesso-sub-txt">PDF enviado com sucesso.</div>
+  <button class="btn-whats-final" style="margin-bottom:12px" onclick="abrirWhats()">📲 Reenviar WhatsApp</button>
+  <button class="btn-novo" id="btnBaixarCopia" onclick="baixarCopia()" style="display:none;margin-bottom:12px">📥 Baixar minha cópia do PDF</button>
+  <button class="btn-novo" onclick="reiniciar()">📝 Nova autorização</button>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-txt" id="loadingTxt">Gerando PDF...</div>
+</div>
+
+<!-- NAV BUTTONS -->
+<div class="nav-bar" id="navBar">
+  <button class="btn-back" id="btnBack" onclick="voltar()">← Voltar</button>
+  <button class="btn-next" id="btnNext" onclick="avancar()">Continuar →</button>
+</div>
+
+<!-- TEMPLATE DO PDF (oculto, renderizado pelo html2canvas) -->
+<div id="pdfTemplate" style="position:fixed;left:-9999px;top:0;width:794px;background:#fff;font-family:Arial,sans-serif;font-size:13px;color:#111;padding:50px;">
+
+  <div style="text-align:center;margin-bottom:28px;border-bottom:3px solid #1DB5AF;padding-bottom:20px;">
+    <div style="font-size:22px;font-weight:700;color:#0a7a76;letter-spacing:.5px">AUTORIZAÇÃO PARA COMPRAS EM CREDIÁRIO</div>
+    <div style="font-size:12px;color:#888;margin-top:6px">Documento gerado digitalmente</div>
+  </div>
+
+  <div style="display:flex;gap:20px;margin-bottom:20px;">
+    <div style="flex:1;background:#f0faf9;border-radius:10px;padding:16px 18px;border:1px solid #cce9e7;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#0a7a76;margin-bottom:10px;">Titular do Crediário</div>
+      <div style="margin-bottom:6px"><span style="color:#888;font-size:12px;">Nome: </span><strong id="pdf-titular">—</strong></div>
+      <div><span style="color:#888;font-size:12px;">CPF: </span><strong id="pdf-cpf1">—</strong></div>
+    </div>
+    <div style="flex:1;background:#f7f7f7;border-radius:10px;padding:16px 18px;border:1px solid #e0e0e0;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#555;margin-bottom:10px;">Autorizado(a)</div>
+      <div style="margin-bottom:6px"><span style="color:#888;font-size:12px;">Nome: </span><strong id="pdf-autorizado">—</strong></div>
+      <div><span style="color:#888;font-size:12px;">CPF: </span><strong id="pdf-cpf2">—</strong></div>
+    </div>
+  </div>
+
+  <div style="background:#fffbf0;border:1px solid #f0d080;border-radius:10px;padding:18px;margin-bottom:20px;line-height:1.8;font-size:13px;">
+    <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a07800;margin-bottom:10px;">Declaração</div>
+    <span id="pdf-declaracao">—</span>
+  </div>
+
+  <!-- Linha de assinatura do autorizado -->
+  <div style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="font-size:11px;color:#555;white-space:nowrap;">Assinatura do autorizado (A)</div>
+      <div style="flex:1;border-bottom:1px solid #333;height:1px;"></div>
+    </div>
+  </div>
+
+  <!-- Foto + Assinatura do titular -->
+  <div style="display:flex;gap:20px;align-items:flex-end;">
+    <div id="pdf-foto-wrap" style="display:none;flex-shrink:0;">
+      <img id="pdf-foto" style="width:130px;height:165px;object-fit:cover;border-radius:8px;border:1px solid #ccc;" alt="Selfie">
+      <div style="font-size:10px;color:#888;text-align:center;margin-top:5px;">Titular com documento</div>
+    </div>
+    <div style="flex:1;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#555;margin-bottom:8px;">Assinatura do Titular</div>
+      <div style="border:1px solid #ddd;border-radius:8px;padding:8px;background:#fafafa;text-align:center;">
+        <img id="pdf-ass" style="max-height:80px;max-width:100%;object-fit:contain;" alt="Assinatura">
+      </div>
+      <div style="font-size:10px;color:#888;margin-top:6px;" id="pdf-data-linha">Data: —</div>
+    </div>
+  </div>
+
+  <div style="margin-top:28px;padding-top:14px;border-top:1px dashed #ccc;font-size:10px;color:#aaa;text-align:center;">
+    Documento gerado digitalmente — Na próxima compra o titular apresentará o termo físico assinado
+  </div>
+
+</div>
+
+<script>
+const NUMERO_LOJA = "5575992150517";
+let stepAtual = 1;
+const totalSteps = 4;
+let msgParaLoja = "";
+let pdfBlob = null;
+let pdfNome = "";
+
+// ── INIT ──
+window.onload = () => {
+  document.getElementById("data").valueAsDate = new Date();
+  initCanvas();
+  atualizarNav();
+};
+
+// ── MÁSCARA CPF ──
+function mascaraCPF(e) {
+  let v = e.target.value.replace(/\D/g,'').slice(0,11);
+  if (v.length > 9)      v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/,'$1.$2.$3-$4');
+  else if (v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{0,3})/,'$1.$2.$3');
+  else if (v.length > 3) v = v.replace(/(\d{3})(\d{0,3})/,'$1.$2');
+  e.target.value = v;
+}
+document.getElementById("cpfTitular").addEventListener("input", mascaraCPF);
+document.getElementById("cpfAutorizado").addEventListener("input", mascaraCPF);
+
+// ── FOTO ──
+document.getElementById("fotoInput").onchange = e => {
+  let f = e.target.files[0]; if(!f) return;
+  let r = new FileReader();
+  r.onload = x => {
+    document.getElementById("fotoPreview").src = x.target.result;
+    document.getElementById("fotoPreview").style.display = "block";
+    document.getElementById("fotoOk").style.display = "flex";
+    document.querySelector(".foto-txt").style.display = "none";
+    document.querySelector(".foto-icon").style.display = "none";
+  };
+  r.readAsDataURL(f);
+};
+
+// ── CANVAS ──
+let sig = document.getElementById("sigCanvas");
+let sCtx = sig.getContext("2d");
+let desenhando = false, ux = 0, uy = 0, assinou = false;
+
+function initCanvas() {
+  requestAnimationFrame(() => {
+    sig.width  = sig.offsetWidth  || 700;
+    sig.height = sig.offsetHeight || 130;
+    sCtx.strokeStyle = "#0a2a28";
+    sCtx.lineWidth   = 2.5;
+    sCtx.lineCap     = "round";
+    sCtx.lineJoin    = "round";
+  });
+
+  function getPos(e) {
+    let r=sig.getBoundingClientRect(), sx=sig.width/r.width, sy=sig.height/r.height;
+    return [(e.clientX-r.left)*sx, (e.clientY-r.top)*sy];
+  }
+  function getPosT(e) {
+    let r=sig.getBoundingClientRect(), sx=sig.width/r.width, sy=sig.height/r.height;
+    return [(e.touches[0].clientX-r.left)*sx, (e.touches[0].clientY-r.top)*sy];
+  }
+  function tracar(x,y) {
+    sCtx.beginPath(); sCtx.moveTo(ux,uy); sCtx.lineTo(x,y); sCtx.stroke();
+    ux=x; uy=y;
+    if(!assinou){ assinou=true; document.getElementById("canvasHint").style.opacity="0"; }
+  }
+
+  sig.addEventListener("mousedown", e=>{ desenhando=true; [ux,uy]=getPos(e); });
+  sig.addEventListener("mouseup",   ()=>desenhando=false);
+  sig.addEventListener("mouseleave",()=>desenhando=false);
+  sig.addEventListener("mousemove", e=>{ if(desenhando){ let[x,y]=getPos(e); tracar(x,y); }});
+
+  sig.addEventListener("touchstart", e=>{ e.preventDefault(); desenhando=true; [ux,uy]=getPosT(e); },{passive:false});
+  sig.addEventListener("touchend",   e=>{ e.preventDefault(); desenhando=false; },{passive:false});
+  sig.addEventListener("touchmove",  e=>{ e.preventDefault(); if(desenhando){ let[x,y]=getPosT(e); tracar(x,y); }},{passive:false});
+}
+
+function limparAss() {
+  sCtx.clearRect(0,0,sig.width,sig.height);
+  assinou=false;
+  document.getElementById("canvasHint").style.opacity="1";
+}
+
+function assVazio() {
+  return !sCtx.getImageData(0,0,sig.width,sig.height).data.some(v=>v!==0);
+}
+
+// ── NAVEGAÇÃO ──
+function atualizarNav() {
+  document.querySelectorAll(".step-panel").forEach((p,i)=>{
+    p.classList.toggle("active", i+1===stepAtual);
+  });
+  for(let i=1;i<=4;i++){
+    let d=document.getElementById("dot"+i);
+    d.classList.toggle("active", i===stepAtual);
+    d.classList.toggle("done", i<stepAtual);
+  }
+  document.getElementById("progressFill").style.width = ((stepAtual-1)/3*100)+"%";
+  document.getElementById("btnBack").style.display = stepAtual>1?"block":"none";
+
+  let btn = document.getElementById("btnNext");
+  if(stepAtual===4){
+    btn.textContent = "📥 Gerar PDF";
+    btn.className = "btn-next";
+  } else {
+    btn.textContent = "Continuar →";
+    btn.className = "btn-next";
+  }
+}
+
+function validarStep(s) {
+  if(s===1){
+    let t=document.getElementById("titular").value.trim();
+    let c=document.getElementById("cpfTitular").value.trim();
+    let d=document.getElementById("data").value;
+    if(!t){ shake("titular"); return false; }
+    if(c.length<14){ shake("cpfTitular"); return false; }
+    if(!d){ shake("data"); return false; }
+    return true;
+  }
+  if(s===2){
+    let a=document.getElementById("autorizado").value.trim();
+    let c=document.getElementById("cpfAutorizado").value.trim();
+    if(!a){ shake("autorizado"); return false; }
+    if(c.length<14){ shake("cpfAutorizado"); return false; }
+    return true;
+  }
+  if(s===3){
+    let foto=document.getElementById("fotoPreview").style.display!=="none";
+    if(!foto){ alert("⚠️ Por favor, tire a selfie com seu documento."); return false; }
+    if(assVazio()){ alert("⚠️ Por favor, assine no campo de assinatura."); return false; }
+    return true;
+  }
+  return true;
+}
+
+function shake(id) {
+  let el=document.getElementById(id);
+  el.classList.add("error");
+  el.focus();
+  setTimeout(()=>el.classList.remove("error"),1500);
+}
+
+function preencherResumo() {
+  let t  = document.getElementById("titular").value.trim();
+  let c1 = document.getElementById("cpfTitular").value.trim();
+  let a  = document.getElementById("autorizado").value.trim();
+  let c2 = document.getElementById("cpfAutorizado").value.trim();
+  let d  = document.getElementById("data").value;
+  let [ano,mes,dia] = d.split("-");
+  let dataFmt = dia+"/"+mes+"/"+ano;
+
+  document.getElementById("r-titular").textContent = t;
+  document.getElementById("r-cpf1").textContent = c1;
+  document.getElementById("r-data").textContent = dataFmt;
+  document.getElementById("r-autorizado").textContent = a;
+  document.getElementById("r-cpf2").textContent = c2;
+
+  let fp=document.getElementById("fotoPreview");
+  if(fp.style.display!=="none"){
+    document.getElementById("r-foto").src=fp.src;
+    document.getElementById("r-foto").style.display="block";
+  }
+  document.getElementById("r-ass").src=sig.toDataURL();
+  document.getElementById("r-ass").style.display="block";
+}
+
+function avancar() {
+  if(!validarStep(stepAtual)) return;
+  if(stepAtual===4){ gerarPDF(); return; }
+  if(stepAtual===3) preencherResumo();
+  stepAtual++;
+  atualizarNav();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function voltar() {
+  if(stepAtual>1){ stepAtual--; atualizarNav(); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+
+// ── GERAR PDF ──
+async function gerarPDF() {
+  let t  = document.getElementById("titular").value.trim();
+  let c1 = document.getElementById("cpfTitular").value.trim();
+  let a  = document.getElementById("autorizado").value.trim();
+  let c2 = document.getElementById("cpfAutorizado").value.trim();
+  let d  = document.getElementById("data").value;
+  let [ano,mes,dia] = d.split("-");
+  let dataFmt = dia+"/"+mes+"/"+ano;
+
+  let loadTxt = document.getElementById("loadingTxt");
+  loadTxt.textContent = "Gerando PDF...";
+  document.getElementById("loadingOverlay").classList.add("show");
+
+  // Preenche template oculto
+  document.getElementById("pdf-titular").textContent = t;
+  document.getElementById("pdf-cpf1").textContent = c1;
+  document.getElementById("pdf-autorizado").textContent = a;
+  document.getElementById("pdf-cpf2").textContent = c2;
+  document.getElementById("pdf-data-linha").textContent = "Data: "+dataFmt;
+  document.getElementById("pdf-declaracao").innerHTML =
+    "Eu, <strong>"+t+"</strong>, CPF <strong>"+c1+"</strong>, autorizo <strong>"+a+"</strong>, CPF <strong>"+c2+
+    "</strong>, a realizar compras em meu crediário na rede de farmácias Taperoá.<br><br>"+
+    "Declaro estar ciente de que todas as compras realizadas por essa pessoa são de minha total responsabilidade, comprometendo-me com o pagamento conforme as condições estabelecidas.<br><br>"+
+    "Na próxima compra apresentarei o termo assinado físico.";
+
+  let fp=document.getElementById("fotoPreview");
+  if(fp.style.display!=="none"){
+    document.getElementById("pdf-foto").src = fp.src;
+    document.getElementById("pdf-foto-wrap").style.display = "block";
+  }
+  document.getElementById("pdf-ass").src = sig.toDataURL();
+
+  // Espera imagens carregarem
+  await new Promise(r=>setTimeout(r,400));
+
+  try {
+    let tpl = document.getElementById("pdfTemplate");
+    tpl.style.left = "0";
+    tpl.style.position = "absolute";
+
+    let canvas = await html2canvas(tpl, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      logging: false
+    });
+
+    tpl.style.left = "-9999px";
+    tpl.style.position = "fixed";
+
+    const { jsPDF } = window.jspdf;
+    let pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4" });
+    let imgData = canvas.toDataURL("image/jpeg", 0.92);
+    let pdfW = pdf.internal.pageSize.getWidth();
+    let pdfH = (canvas.height * pdfW) / canvas.width;
+    pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH);
+
+    // Salva o blob para download opcional
+    pdfBlob = pdf.output("blob");
+    pdfNome = "autorizacao_crediario_"+t.split(" ")[0]+"_"+dataFmt.replace(/\//g,"-")+".pdf";
+
+    // ── UPLOAD PARA GOFILE ──
+    loadTxt.textContent = "Enviando para a loja...";
+
+    // 1. Pega o servidor disponível
+    let serverResp = await fetch("https://api.gofile.io/servers");
+    let serverData = await serverResp.json();
+    let server = serverData.data.servers[0].name;
+
+    // 2. Faz o upload do PDF
+    let formData = new FormData();
+    formData.append("file", pdfBlob, pdfNome);
+    let uploadResp = await fetch("https://" + server + ".gofile.io/contents/uploadfile", {
+      method: "POST",
+      body: formData
+    });
+    let uploadData = await uploadResp.json();
+
+    let linkPDF = uploadData.data.downloadPage || uploadData.data.guestToken
+      ? "https://gofile.io/d/" + uploadData.data.id
+      : null;
+
+    // Monta mensagem WhatsApp com o link do PDF
+    msgParaLoja =
+"📄 *AUTORIZAÇÃO DE CREDIÁRIO*\n\n"+
+"*Titular:* "+t+"\n*CPF:* "+c1+"\n\n"+
+"*Autorizado(a):* "+a+"\n*CPF:* "+c2+"\n\n"+
+"*Data:* "+dataFmt+"\n\n"+
+(linkPDF
+  ? "🔗 *PDF para download:*\n"+linkPDF+"\n\n✅ _Clique no link, baixe e imprima para arquivar na ficha._"
+  : "⚠️ _Não foi possível subir o PDF automaticamente. Solicite ao cliente._");
+
+    document.getElementById("loadingOverlay").classList.remove("show");
+
+    // Abre WhatsApp automaticamente
+    setTimeout(() => {
+      window.open("https://wa.me/"+NUMERO_LOJA+"?text="+encodeURIComponent(msgParaLoja), "_blank");
+    }, 500);
+    mostrarSucesso(!!linkPDF);
+
+  } catch(err) {
+    // Fallback: se o upload falhar, baixa local e avisa
+    console.error("Erro upload:", err);
+    if(pdfBlob) {
+      let url = URL.createObjectURL(pdfBlob);
+      let a2 = document.createElement("a");
+      a2.href = url; a2.download = pdfNome; a2.click();
+      URL.revokeObjectURL(url);
+    }
+    msgParaLoja =
+"📄 *AUTORIZAÇÃO DE CREDIÁRIO*\n\n"+
+"*Titular:* "+document.getElementById("titular").value.trim()+
+"\n*CPF:* "+document.getElementById("cpfTitular").value.trim()+"\n\n"+
+"⚠️ _Não foi possível enviar o PDF automaticamente. O cliente irá anexar manualmente._";
+
+    document.getElementById("loadingOverlay").classList.remove("show");
+    setTimeout(() => {
+      window.open("https://wa.me/"+NUMERO_LOJA+"?text="+encodeURIComponent(msgParaLoja), "_blank");
+    }, 500);
+    mostrarSucesso(false);
+  }
+}
+
+function mostrarSucesso(linkOk) {
+  document.querySelector(".steps-container").style.display = "none";
+  document.getElementById("navBar").style.display = "none";
+  document.querySelector(".steps-header").style.display = "none";
+  document.getElementById("sucessoPanel").style.display = "block";
+  if(linkOk){
+    document.getElementById("sucesso-sub-txt").textContent = "O PDF foi enviado direto pra loja pelo WhatsApp — o lojista já recebeu o link para baixar e imprimir. 2705";
+    document.getElementById("btnBaixarCopia").style.display = "block";
+  } else {
+    document.getElementById("sucesso-sub-txt").textContent = "O PDF foi baixado no seu celular. Abra o WhatsApp e envie o arquivo para a loja.";
+    document.getElementById("btnBaixarCopia").style.display = "none";
+  }
+}
+
+function baixarCopia() {
+  if(!pdfBlob) return;
+  let url = URL.createObjectURL(pdfBlob);
+  let a2 = document.createElement("a");
+  a2.href = url; a2.download = pdfNome; a2.click();
+  URL.revokeObjectURL(url);
+}
+
+function abrirWhats() {
+  window.open("https://wa.me/"+NUMERO_LOJA+"?text="+encodeURIComponent(msgParaLoja), "_blank");
+}
+
+function reiniciar() {
+  location.reload();
+}
+</script>
+</body>
+</html>
